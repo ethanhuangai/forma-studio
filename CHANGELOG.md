@@ -4,9 +4,9 @@ All notable changes to Forma Studio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-22
+## [1.0.0] - 2026-12-22
 
-The first public release. An early version, not finished yet.
+The first public release of Forma Studio.
 
 Forma Studio is a calm, local chat workspace that runs on your own Google AI Studio (Gemini) API key.
 
@@ -22,13 +22,14 @@ Forma Studio is a calm, local chat workspace that runs on your own Google AI Stu
 - Top navigation with New chat, Recents, Usage, Skills, Settings and the connection status.
 - Forma dot logo: a serif F with a blue period, used in the top bar, on assistant replies, and as the app icon and favicon.
 - Type pairing from `next/font`: Newsreader for headings, Instrument Sans for the interface, IBM Plex Mono for code and numbers.
+- MIT License in `LICENSE`.
 
 ### Coming soon
 
-- Code mode is turned off in this release. The Code tab shows a short "Code is coming soon." note. The code files and routes stay in the repo for a later release.
+- Code mode is off in this release. The Code tab shows a short "Code is coming soon." note. The code files and routes stay in the repo for a later release.
 
 ### Notes
 
-- This is an early release. Things will change, and some things are not finished yet.
+- This is a local app. It listens on `127.0.0.1` only, has no login, and stores its data as plain JSON on this PC.
 
-[0.1.0]: https://github.com/ethanhuangai/forma-studio/releases/tag/v0.1.0
+[1.0.0]: https://github.com/ethanhuangai/forma-studio/releases/tag/v1.0.0

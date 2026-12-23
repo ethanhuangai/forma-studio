@@ -199,3 +199,7 @@ The UI and the code agent use only the neutral types, not Gemini-specific shapes
 - This is a local app. It listens on `127.0.0.1` only and has no login. Do not expose it to the internet.
 - Conversations, skills and the usage log are stored as plain JSON on this PC in `data/`.
 - Code mode is off in this version. If you turn it on later, it runs commands with your Windows user rights inside the chosen folder, so review the command in the approval card before you click **Allow**.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

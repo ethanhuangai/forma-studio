@@ -1,8 +1,9 @@
 {
   "name": "forma-studio",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "A calm, local chat workspace that uses your own Gemini API key.",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3000",
     "dev:3001": "next dev -H 127.0.0.1 -p 3001",
