@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { AppSettings } from '@/lib/types';
 import { CloseIcon, MoonIcon, SunIcon } from '@/components/Icons';
 import { usePresence } from '@/lib/use-presence';
@@ -19,9 +19,15 @@ interface Props {
   open: boolean;
   onClose: () => void;
   settings: AppSettings;
-  onUpdate: (patch: Partial<AppSettings>) => void;
+  /** `origin` is the screen point the change came from (used by the theme reveal). */
+  onUpdate: (patch: Partial<AppSettings>, origin?: { x: number; y: number }) => void;
   status: ConnectionStatus;
   onKeyChanged: () => Promise<void> | void;
+}
+
+function clickOrigin(e: MouseEvent<HTMLButtonElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
 export default function SettingsPanel({ open, onClose, settings, onUpdate, status, onKeyChanged }: Props) {
@@ -272,7 +278,7 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
                   type="button"
                   className={settings.theme === 'dark' ? 'active' : ''}
                   aria-pressed={settings.theme === 'dark'}
-                  onClick={() => onUpdate({ theme: 'dark' })}
+                  onClick={(e) => onUpdate({ theme: 'dark' }, clickOrigin(e))}
                 >
                   <MoonIcon size={14} /> Dark
                 </button>
@@ -280,7 +286,7 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
                   type="button"
                   className={settings.theme === 'light' ? 'active' : ''}
                   aria-pressed={settings.theme === 'light'}
-                  onClick={() => onUpdate({ theme: 'light' })}
+                  onClick={(e) => onUpdate({ theme: 'light' }, clickOrigin(e))}
                 >
                   <SunIcon size={14} /> Light
                 </button>

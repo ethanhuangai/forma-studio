@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DEFAULT_SETTINGS,
   SETTINGS_STORAGE_KEY,
@@ -45,6 +46,17 @@ function loadStoredSettings(): AppSettings {
 function folderName(path: string): string {
   const parts = path.replace(/[\\/]+$/, '').split(/[\\/]/);
   return parts[parts.length - 1] || path;
+}
+
+type ViewTransition = { ready: Promise<void>; finished: Promise<void> };
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void | Promise<void>) => ViewTransition;
+};
+
+const THEME_REVEAL_MS = 480;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export default function Studio() {
@@ -92,13 +104,60 @@ export default function Studio() {
     }
   }, [settings, settingsLoaded]);
 
-  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    // A theme change becomes one soft cross-fade instead of a hard cut.
-    if (patch.theme && patch.theme !== settingsRef.current.theme) {
+  const updateSettings = useCallback((patch: Partial<AppSettings>, origin?: { x: number; y: number }) => {
+    const { theme, ...rest } = patch;
+
+    if (theme && theme !== settingsRef.current.theme) {
+      const applyTheme = () => setSettings((prev) => ({ ...prev, ...rest, theme }));
       const root = document.documentElement;
+      const doc = document as ViewTransitionDocument;
+
+      // Reduced motion: change at once, no reveal.
+      if (prefersReducedMotion()) {
+        applyTheme();
+        return;
+      }
+
+      // A circular reveal of the new theme, grown from the button that was clicked.
+      // The browser snapshots the old and new pages; motion.css clips the new one.
+      if (typeof doc.startViewTransition === 'function') {
+        root.classList.add('theme-vt');
+        const transition = doc.startViewTransition(() => {
+          flushSync(() => {
+            root.setAttribute('data-theme', theme);
+            applyTheme();
+          });
+        });
+        const x = origin?.x ?? window.innerWidth - 48;
+        const y = origin?.y ?? 32;
+        transition.ready
+          .then(() => {
+            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+            root.animate(
+              { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+              { duration: THEME_REVEAL_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+            );
+          })
+          .catch(() => {
+            // The transition was skipped (hidden tab or a newer one); the theme already changed.
+          });
+        const settle = () => root.classList.remove('theme-vt');
+        transition.finished.then(settle, settle);
+        return;
+      }
+
+      // Fallback without view transitions: a soft colour cross-fade instead of a hard cut.
+      // The class goes on first and the layout is flushed, so the browser sees a
+      // transition on the old colours before the theme attribute changes.
       root.classList.add('theme-switching');
-      window.setTimeout(() => root.classList.remove('theme-switching'), 260);
+      void root.offsetHeight;
+      window.setTimeout(() => {
+        applyTheme();
+        window.setTimeout(() => root.classList.remove('theme-switching'), 320);
+      }, 20);
+      return;
     }
+
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 

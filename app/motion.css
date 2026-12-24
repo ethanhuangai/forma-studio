@@ -340,17 +340,41 @@
 }
 
 /* --------------------------------------------------------------------------
-   Theme change: one soft cross-fade instead of a hard cut.
+   Theme switch
+   A circular reveal of the new theme, grown from the button that was clicked.
+   The browser snapshots the old and new pages; Studio.tsx animates the new
+   snapshot's clip-path from a 0 px circle to one that covers the screen.
+   Browsers without view transitions get the soft colour cross-fade below.
    -------------------------------------------------------------------------- */
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* The theme pill sits on its new side inside the snapshot; the circle is the motion. */
+html.theme-vt .seg-pill {
+  transition: none !important;
+}
+
+/* Fallback cross-fade: every surface, border and text colour eases over 300 ms. */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition:
-    background-color 180ms var(--ease-standard),
-    border-color 180ms var(--ease-standard),
-    color 180ms var(--ease-standard),
-    box-shadow 180ms var(--ease-standard) !important;
+    background-color 300ms var(--ease-standard),
+    border-color 300ms var(--ease-standard),
+    color 300ms var(--ease-standard),
+    box-shadow 300ms var(--ease-standard) !important;
   transition-delay: 0ms !important;
 }
 
@@ -418,6 +442,11 @@ html.theme-switching *::after {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 
   .tilt-card,
