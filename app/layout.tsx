@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Mono, Instrument_Sans, Newsreader } from 'next/font/google';
 import './globals.css';
+import './motion.css';
 
 // Type pairing: Newsreader (editorial serif) for the wordmark, headings and the empty state,
 // Instrument Sans (quiet grotesk) for the interface and messages, IBM Plex Mono for code.

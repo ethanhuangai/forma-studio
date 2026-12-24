@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Skill } from '@/lib/skills-shared';
 import { skillNameError } from '@/lib/skills-shared';
 import { ArrowLeftIcon, CloseIcon, PencilIcon, PlusIcon, TrashIcon } from '@/components/Icons';
+import { usePresence } from '@/lib/use-presence';
 
 interface Props {
   open: boolean;
@@ -22,6 +23,7 @@ export default function SkillsPanel({ open, onClose, skills, onChanged }: Props)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  const { mounted, closing } = usePresence(open);
 
   useEffect(() => {
     if (open) {
@@ -40,7 +42,7 @@ export default function SkillsPanel({ open, onClose, skills, onChanged }: Props)
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const startAdd = () => {
     setName('');
@@ -109,8 +111,12 @@ export default function SkillsPanel({ open, onClose, skills, onChanged }: Props)
   };
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="settings-panel" role="dialog" aria-modal="true" aria-label="Skills">
+    <div
+      className="overlay m-overlay"
+      data-state={closing ? 'closing' : 'open'}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <aside className="settings-panel m-panel" role="dialog" aria-modal="true" aria-label="Skills">
         <div className="panel-head">
           {view.mode === 'form' ? (
             <button type="button" className="icon-btn" onClick={() => setView({ mode: 'list' })} aria-label="Back to skills" title="Back">
@@ -144,8 +150,12 @@ export default function SkillsPanel({ open, onClose, skills, onChanged }: Props)
               {skills.length === 0 && (
                 <div className="panel-note">No skills yet. Click “Add skill” to create your first one.</div>
               )}
-              {skills.map((s) => (
-                <div className="skill-card" key={s.id}>
+              {skills.map((s, i) => (
+                <div
+                  className="skill-card m-row m-delay"
+                  key={s.id}
+                  style={{ '--i': Math.min(8, i) } as CSSProperties}
+                >
                   <div className="skill-card-top">
                     <span className="skill-cmd">/{s.name}</span>
                     <span className="skill-actions">

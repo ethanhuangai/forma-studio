@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ModelInfo } from '@/lib/provider-types';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from '@/components/Icons';
+import { usePresence } from '@/lib/use-presence';
 
 export interface PickerProps {
   model: string;
@@ -44,8 +45,10 @@ export default function ModelPicker({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [originX, setOriginX] = useState(24);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { mounted, closing } = usePresence(open);
 
   const current = models.find((m) => m.id === model);
 
@@ -98,7 +101,12 @@ export default function ModelPicker({
       <button
         type="button"
         className={`model-btn${compact ? ' compact' : ''}`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          // Open from the point of the click: the popover grows out of the button.
+          const rect = rootRef.current?.getBoundingClientRect();
+          if (rect) setOriginX(Math.min(340, Math.max(8, e.clientX - rect.left)));
+          setOpen((v) => !v);
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         title="Choose a model"
@@ -107,8 +115,14 @@ export default function ModelPicker({
         <ChevronDownIcon size={13} />
       </button>
 
-      {open && (
-        <div className="model-popover up" role="listbox" aria-label="Models">
+      {mounted && (
+        <div
+          className="model-popover up m-menu"
+          data-state={closing ? 'closing' : 'open'}
+          role="listbox"
+          aria-label="Models"
+          style={{ '--menu-origin': `${originX}px bottom` } as CSSProperties}
+        >
           <div className="model-search">
             <SearchIcon size={15} />
             <input
@@ -149,8 +163,8 @@ export default function ModelPicker({
             {primary.length > 0 && (
               <>
                 <div className="model-group-label">Gemini models</div>
-                {primary.map((m) => (
-                  <ModelOption key={m.id} m={m} selected={m.id === model} onChoose={choose} />
+                {primary.map((m, i) => (
+                  <ModelOption key={m.id} m={m} index={i} selected={m.id === model} onChoose={choose} />
                 ))}
               </>
             )}
@@ -158,8 +172,14 @@ export default function ModelPicker({
             {others.length > 0 && (
               <>
                 <div className="model-group-label">Other models</div>
-                {others.map((m) => (
-                  <ModelOption key={m.id} m={m} selected={m.id === model} onChoose={choose} />
+                {others.map((m, i) => (
+                  <ModelOption
+                    key={m.id}
+                    m={m}
+                    index={Math.min(10, primary.length + i)}
+                    selected={m.id === model}
+                    onChoose={choose}
+                  />
                 ))}
               </>
             )}
@@ -179,13 +199,24 @@ export default function ModelPicker({
   );
 }
 
-function ModelOption({ m, selected, onChoose }: { m: ModelInfo; selected: boolean; onChoose: (id: string) => void }) {
+function ModelOption({
+  m,
+  index = 0,
+  selected,
+  onChoose,
+}: {
+  m: ModelInfo;
+  index?: number;
+  selected: boolean;
+  onChoose: (id: string) => void;
+}) {
   return (
     <button
       type="button"
       role="option"
       aria-selected={selected}
-      className={`model-option${selected ? ' selected' : ''}`}
+      className={`model-option m-row m-delay${selected ? ' selected' : ''}`}
+      style={{ '--i': Math.min(10, index) } as CSSProperties}
       onClick={() => onChoose(m.id)}
     >
       <div className="model-option-main">
@@ -193,7 +224,7 @@ function ModelOption({ m, selected, onChoose }: { m: ModelInfo; selected: boolea
         <div className="model-option-id">{m.id}</div>
         {m.description ? <div className="model-option-desc">{m.description}</div> : null}
       </div>
-      {selected && <CheckIcon size={15} className="model-check" />}
+      {selected && <CheckIcon size={15} className="model-check m-check" />}
     </button>
   );
 }

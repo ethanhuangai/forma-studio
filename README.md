@@ -4,7 +4,7 @@ A calm, local chat workspace that runs on your own Google AI Studio (Gemini) API
 
 See [CHANGELOG.md](CHANGELOG.md) for the release record.
 
-The look is quiet and editorial: ink (`#0F1115`) and off-white (`#F5F6F7`) surfaces, hairline borders, one corner size for cards and panes, and one accent colour — the lighter Forma blue `#93A9FF` — used sparingly. Navigation sits at the top (there is no sidebar); recent chats live in a quiet **Recents** menu. Three typefaces come from `next/font` (downloaded at build time, then served from this PC): **Newsreader** for the wordmark, headings and the empty state, **Instrument Sans** for the interface, and **IBM Plex Mono** for code, file names and numbers. Light theme works too, with the same layout.
+The look is calm and editorial: ink (`#0F1115`) and off-white (`#F5F6F7`) surfaces, hairline borders, a small radius scale for inputs, cards and the composer, and one accent family: the lighter Forma blue `#93A9FF`, with `#5B7CFA` and `#3653E6` as its deeper steps. Navigation sits at the top (there is no sidebar); recent chats live in a quiet **Recents** menu. Motion is quiet and short (150, 220 and 300 ms, 20 ms stagger, 170 ms exits) and lives in one place, `app/motion.css`: views and messages fade in, menus open from the click point, panels rise and settle, the mode and theme pills glide, and settings cards tilt slightly toward the pointer. `prefers-reduced-motion` turns all of it into plain quick fades. Three typefaces come from `next/font` (downloaded at build time, then served from this PC): **Newsreader** for the wordmark, headings, the empty state and stat numbers, **Instrument Sans** for the interface, and **IBM Plex Mono** for code, file names and numbers. Light theme works too, with the same layout.
 
 - **Chat**: streaming replies, Markdown with code blocks, stop, rename or delete chats, saved on this PC.
 - **Code**: coming soon. The Code tab shows a short "Code is coming soon." note. See [Code mode (coming soon)](#code-mode-coming-soon).
@@ -157,7 +157,8 @@ Free-tier keys can hit rate limits or "high demand" (503) messages. Wait a momen
 app/
   page.tsx                 main screen
   layout.tsx               page shell, fonts (next/font), theme boot script
-  globals.css              theme, components, Markdown and syntax styles
+  globals.css              theme tokens, components, Markdown and syntax styles
+  motion.css               motion tokens, keyframes and reduced-motion rules
   api/
     models/route.ts        connection check + model list
     status/route.ts        connection status only

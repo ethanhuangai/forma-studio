@@ -93,6 +93,12 @@ export default function Studio() {
   }, [settings, settingsLoaded]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    // A theme change becomes one soft cross-fade instead of a hard cut.
+    if (patch.theme && patch.theme !== settingsRef.current.theme) {
+      const root = document.documentElement;
+      root.classList.add('theme-switching');
+      window.setTimeout(() => root.classList.remove('theme-switching'), 260);
+    }
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
@@ -313,33 +319,35 @@ export default function Studio() {
           </header>
         ) : null}
 
-        {mode === 'chat' ? (
-          <ChatView
-            settings={settings}
-            conversation={chatConv}
-            setConversation={setChatConv}
-            persist={persist}
-            status={status}
-            skills={skills}
-            onOpenSkills={() => setSkillsOpen(true)}
-            onOpenSettings={() => setSettingsOpen(true)}
-            picker={picker}
-          />
-        ) : CODE_MODE_ENABLED ? (
-          <CodeView
-            settings={settings}
-            conversation={codeConv}
-            setConversation={setCodeConv}
-            persist={persist}
-            status={status}
-            onPickWorkspace={() => setFolderOpen(true)}
-            skills={skills}
-            onOpenSkills={() => setSkillsOpen(true)}
-            picker={picker}
-          />
-        ) : (
-          <CodeComingSoon />
-        )}
+        <div className="main-view m-view" key={mode}>
+          {mode === 'chat' ? (
+            <ChatView
+              settings={settings}
+              conversation={chatConv}
+              setConversation={setChatConv}
+              persist={persist}
+              status={status}
+              skills={skills}
+              onOpenSkills={() => setSkillsOpen(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              picker={picker}
+            />
+          ) : CODE_MODE_ENABLED ? (
+            <CodeView
+              settings={settings}
+              conversation={codeConv}
+              setConversation={setCodeConv}
+              persist={persist}
+              status={status}
+              onPickWorkspace={() => setFolderOpen(true)}
+              skills={skills}
+              onOpenSkills={() => setSkillsOpen(true)}
+              picker={picker}
+            />
+          ) : (
+            <CodeComingSoon />
+          )}
+        </div>
       </main>
 
       <SettingsPanel

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ConversationSummary, Mode } from '@/lib/types';
 import type { ConnectionStatus } from '@/components/SettingsPanel';
+import { usePresence } from '@/lib/use-presence';
 import {
   ChatIcon,
   ChevronDownIcon,
@@ -68,7 +69,8 @@ export default function TopNav({
           <span className="brand-sub">Studio</span>
         </div>
 
-        <nav className="topnav-tabs" aria-label="Mode">
+        <div className="mode-switch" data-mode={mode} role="group" aria-label="Mode">
+          <span className="mode-pill" aria-hidden />
           <button
             type="button"
             aria-current={mode === 'chat' ? 'page' : undefined}
@@ -86,7 +88,7 @@ export default function TopNav({
           >
             <TerminalIcon size={14} /> Code
           </button>
-        </nav>
+        </div>
       </div>
 
       <div className="topnav-right">
@@ -143,8 +145,10 @@ interface RecentsProps {
 function RecentsMenu({ open, onOpenChange, conversations, activeId, onSelect, onRename, onDelete }: RecentsProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  const [originX, setOriginX] = useState(48);
   const rootRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLInputElement>(null);
+  const { mounted, closing } = usePresence(open);
 
   useEffect(() => {
     if (editingId) {
@@ -198,23 +202,35 @@ function RecentsMenu({ open, onOpenChange, conversations, activeId, onSelect, on
         className="topnav-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
+        onClick={(e) => {
+          // Open from the point of the click, not from the corner of the box.
+          const rect = rootRef.current?.getBoundingClientRect();
+          if (rect) setOriginX(Math.min(300, Math.max(8, e.clientX - rect.left)));
+          onOpenChange(!open);
+        }}
       >
         Recents
         {conversations.length > 0 ? <span className="recents-count">{conversations.length}</span> : null}
         <ChevronDownIcon size={13} />
       </button>
 
-      {open && (
-        <div className="recents-pop" role="listbox" aria-label="Recent chats">
+      {mounted && (
+        <div
+          className="recents-pop m-menu"
+          data-state={closing ? 'closing' : 'open'}
+          role="listbox"
+          aria-label="Recent chats"
+          style={{ '--menu-origin': `${originX}px top` } as CSSProperties}
+        >
           <div className="recents-head">Recent chats</div>
           {conversations.length === 0 && (
             <div className="recents-empty">No conversations yet. Your chats are saved on this PC.</div>
           )}
-          {conversations.map((c) => (
+          {conversations.map((c, i) => (
             <div
               key={c.id}
-              className={`conv-item${c.id === activeId ? ' active' : ''}`}
+              className={`conv-item m-row m-delay${c.id === activeId ? ' active' : ''}`}
+              style={{ '--i': i } as React.CSSProperties}
               role="option"
               aria-selected={c.id === activeId}
               tabIndex={0}

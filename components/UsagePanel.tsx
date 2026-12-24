@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { UsageEntry, UsageSummary, UsageTotals } from '@/lib/usage';
 import { CloseIcon } from '@/components/Icons';
+import { usePresence } from '@/lib/use-presence';
+import { tiltLeave, tiltMove } from '@/lib/tilt';
 
 interface Props {
   open: boolean;
@@ -20,9 +22,14 @@ function shortTime(ts: number): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-function StatCard({ label, sub, totals }: { label: string; sub: string; totals: UsageTotals }) {
+function StatCard({ label, sub, totals, index }: { label: string; sub: string; totals: UsageTotals; index: number }) {
   return (
-    <div className="stat-card">
+    <div
+      className="stat-card tilt-card m-rise m-delay"
+      style={{ '--i': index } as CSSProperties}
+      onPointerMove={tiltMove}
+      onPointerLeave={tiltLeave}
+    >
       <div className="stat-label">{label}</div>
       <div className="stat-value">{fmt(totals.tokens)}</div>
       <div className="stat-unit">tokens</div>
@@ -33,9 +40,9 @@ function StatCard({ label, sub, totals }: { label: string; sub: string; totals: 
   );
 }
 
-function RecentRow({ entry }: { entry: UsageEntry }) {
+function RecentRow({ entry, index }: { entry: UsageEntry; index: number }) {
   return (
-    <div className="recent-row">
+    <div className="recent-row m-row m-delay" style={{ '--i': Math.min(8, index) } as CSSProperties}>
       <div className="recent-main">
         <span className="recent-model">{entry.model}</span>
         <span className="recent-meta">
@@ -54,6 +61,7 @@ export default function UsagePanel({ open, onClose }: Props) {
   const [data, setData] = useState<UsageSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { mounted, closing } = usePresence(open);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,15 +90,19 @@ export default function UsagePanel({ open, onClose }: Props) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const now = data ? new Date(data.generatedAt) : new Date();
   const monthName = now.toLocaleDateString('en-US', { month: 'long' });
   const maxDay = data ? Math.max(1, ...data.daily.map((d) => d.tokens)) : 1;
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="settings-panel" role="dialog" aria-modal="true" aria-label="Usage">
+    <div
+      className="overlay m-overlay"
+      data-state={closing ? 'closing' : 'open'}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <aside className="settings-panel m-panel" role="dialog" aria-modal="true" aria-label="Usage">
         <div className="panel-head">
           <h2>Usage</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close usage">
@@ -109,9 +121,9 @@ export default function UsagePanel({ open, onClose }: Props) {
               </p>
 
               <div className="stat-grid">
-                <StatCard label="Today" sub={now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} totals={data.today} />
-                <StatCard label="This week" sub="since Monday" totals={data.week} />
-                <StatCard label="This month" sub={`since ${monthName} 1`} totals={data.month} />
+                <StatCard index={0} label="Today" sub={now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} totals={data.today} />
+                <StatCard index={1} label="This week" sub="since Monday" totals={data.week} />
+                <StatCard index={2} label="This month" sub={`since ${monthName} 1`} totals={data.month} />
               </div>
 
               <div className="usage-alltime">
@@ -123,8 +135,9 @@ export default function UsagePanel({ open, onClose }: Props) {
 
               <h3 className="section-title">Last 14 days</h3>
               <div className="usage-chart" role="img" aria-label="Tokens per day for the last 14 days">
-                {data.daily.map((d) => {
+                {data.daily.map((d, i) => {
                   const pct = d.tokens > 0 ? Math.max(6, Math.round((d.tokens / maxDay) * 100)) : 0;
+                  const isToday = i === data.daily.length - 1;
                   return (
                     <div
                       className="usage-bar-col"
@@ -133,7 +146,10 @@ export default function UsagePanel({ open, onClose }: Props) {
                     >
                       <div className="usage-bar-track">
                         {d.tokens > 0 ? (
-                          <div className="usage-bar" style={{ height: `${pct}%` }} />
+                          <div
+                            className={`usage-bar${isToday ? ' today' : ''}`}
+                            style={{ height: `${pct}%`, '--i': i } as CSSProperties}
+                          />
                         ) : (
                           <div className="usage-bar empty" />
                         )}
@@ -152,14 +168,17 @@ export default function UsagePanel({ open, onClose }: Props) {
                 <p className="field-help">No requests yet.</p>
               ) : (
                 <div className="model-usage-list">
-                  {data.byModel.map((m) => (
+                  {data.byModel.map((m, i) => (
                     <div className="model-usage-row" key={m.model}>
                       <div className="model-usage-head">
                         <span className="model-usage-name">{m.model}</span>
                         <span className="model-usage-tokens">{fmt(m.tokens)} tokens</span>
                       </div>
                       <div className="model-usage-track">
-                        <div className="model-usage-fill" style={{ width: `${Math.max(3, Math.round(m.share * 100))}%` }} />
+                        <div
+                          className="model-usage-fill"
+                          style={{ width: `${Math.max(3, Math.round(m.share * 100))}%`, '--i': i } as CSSProperties}
+                        />
                       </div>
                       <div className="model-usage-sub">
                         {fmt(m.requests)} request{m.requests === 1 ? '' : 's'} · {Math.round(m.share * 100)}% of tokens
@@ -174,8 +193,8 @@ export default function UsagePanel({ open, onClose }: Props) {
                 <p className="field-help">No requests yet.</p>
               ) : (
                 <div className="recent-list">
-                  {data.recent.map((e) => (
-                    <RecentRow key={e.id} entry={e} />
+                  {data.recent.map((e, i) => (
+                    <RecentRow key={e.id} entry={e} index={i} />
                   ))}
                 </div>
               )}

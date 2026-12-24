@@ -1,0 +1,463 @@
+/* ==========================================================================
+   Forma Studio motion system
+   One shared set of durations and curves for quiet, quick, Apple-like motion.
+   Every animation moves only transform and opacity, so typing and streaming
+   stay fast. No bounce, no rubber banding.
+   ========================================================================== */
+
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --motion-exit: 170ms;
+  --motion-stagger: 20ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-glide: cubic-bezier(0.25, 0.9, 0.25, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Keyframes
+   -------------------------------------------------------------------------- */
+
+@keyframes m-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-mark-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-msg-user-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-msg-assistant-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-menu-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-1px) scale(0.985);
+  }
+}
+
+@keyframes m-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes m-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes m-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-panel-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes m-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m-dialog-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+}
+
+@keyframes m-dot-wave {
+  0%,
+  70%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 0.95;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes m-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes m-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes m-fill-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes m-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes m-quick-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes m-quick-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   View and list entrances
+   -------------------------------------------------------------------------- */
+
+/* Entrances use fill-mode backwards, never forwards: once they end, the normal
+   transform takes over again, so hover lift and pointer tilt still work. */
+.m-view {
+  animation: m-view-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.m-rise {
+  animation: m-rise-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.m-row {
+  animation: m-row-in 200ms var(--ease-out) backwards;
+}
+
+.m-mark {
+  animation: m-mark-in var(--motion-slow) var(--ease-out) backwards;
+}
+
+/* A quiet 20 ms stagger between siblings. Set --i on each item. */
+.m-stagger > * {
+  animation: m-row-in 200ms var(--ease-out) backwards;
+  animation-delay: calc(var(--motion-stagger) * var(--i, 0));
+}
+
+.m-delay {
+  animation-delay: calc(var(--motion-stagger) * var(--i, 0));
+}
+
+/* Messages arrive one at a time and never replay while streaming. */
+.msg.user {
+  animation: m-msg-user-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.msg.assistant {
+  animation: m-msg-assistant-in var(--motion-base) var(--ease-out) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   Menus, pickers, overlays and panels
+   -------------------------------------------------------------------------- */
+
+.m-menu {
+  transform-origin: var(--menu-origin, top left);
+  animation: m-menu-in 160ms var(--ease-out) both;
+}
+
+.m-menu[data-state='closing'] {
+  pointer-events: none;
+  animation: m-menu-out var(--motion-exit) var(--ease-in) both;
+}
+
+.m-overlay {
+  animation: m-overlay-in 200ms var(--ease-standard) both;
+}
+
+.m-overlay[data-state='closing'] {
+  pointer-events: none;
+  animation: m-overlay-out var(--motion-exit) var(--ease-in) both;
+}
+
+.m-overlay .m-panel {
+  animation: m-panel-in var(--motion-slow) var(--ease-out) both;
+}
+
+.m-overlay[data-state='closing'] .m-panel {
+  animation: m-panel-out var(--motion-exit) var(--ease-in) both;
+}
+
+.m-dialog {
+  animation: m-dialog-in var(--motion-base) var(--ease-out) both;
+}
+
+.m-overlay[data-state='closing'] .m-dialog {
+  animation: m-dialog-out var(--motion-exit) var(--ease-in) both;
+}
+
+/* Panel contents settle in after the panel lands. */
+.m-panel .panel-card {
+  animation: m-rise-in var(--motion-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--motion-stagger) * var(--i, 0));
+}
+
+/* Checks pop in when a model or theme is picked. */
+.m-check {
+  animation: m-check-pop var(--motion-base) var(--ease-out) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   Theme change: one soft cross-fade instead of a hard cut.
+   -------------------------------------------------------------------------- */
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    color 180ms var(--ease-standard),
+    box-shadow 180ms var(--ease-standard) !important;
+  transition-delay: 0ms !important;
+}
+
+/* --------------------------------------------------------------------------
+   Pointer tilt on cards. Subtle, 2.4 degrees at most, mouse only.
+   -------------------------------------------------------------------------- */
+
+.tilt-card {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition:
+    transform 180ms var(--ease-out),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-standard);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tilt-card:hover {
+    transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-1px);
+  }
+}
+
+@media (hover: none) {
+  .tilt-card {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: plain quick fades and no movement at all.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .m-view,
+  .m-rise,
+  .m-row,
+  .m-mark,
+  .m-stagger > *,
+  .msg.user,
+  .msg.assistant,
+  .m-menu,
+  .m-overlay,
+  .m-overlay .m-panel,
+  .m-dialog,
+  .m-panel .panel-card,
+  .usage-bar,
+  .model-usage-fill {
+    animation: m-quick-fade-in 100ms linear both !important;
+    transform: none !important;
+  }
+
+  .m-menu[data-state='closing'],
+  .m-overlay[data-state='closing'],
+  .m-overlay[data-state='closing'] .m-panel,
+  .m-overlay[data-state='closing'] .m-dialog {
+    animation: m-quick-fade-out 100ms linear both !important;
+    transform: none !important;
+  }
+
+  .m-check {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .tilt-card,
+  .tilt-card:hover {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .mode-pill,
+  .seg-pill,
+  .composer,
+  .send-btn,
+  .btn,
+  .icon-btn,
+  .topnav-btn,
+  .conv-item,
+  .model-btn,
+  .slash-item,
+  .model-option {
+    transition: none !important;
+  }
+
+  .btn:active,
+  .icon-btn:active,
+  .send-btn:active,
+  .topnav-btn:active,
+  .model-btn:active {
+    transform: none !important;
+  }
+
+  .typing-dots i {
+    animation: none !important;
+    opacity: 0.6 !important;
+    transform: none !important;
+  }
+
+  .status-dot.checking {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

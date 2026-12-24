@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { AppSettings } from '@/lib/types';
 import { CloseIcon, MoonIcon, SunIcon } from '@/components/Icons';
+import { usePresence } from '@/lib/use-presence';
+import { tiltLeave, tiltMove } from '@/lib/tilt';
 
 export interface ConnectionStatus {
   loading: boolean;
@@ -27,6 +29,7 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [maxTokensText, setMaxTokensText] = useState(String(settings.maxOutputTokens));
+  const { mounted, closing } = usePresence(open);
 
   useEffect(() => {
     setMaxTokensText(String(settings.maxOutputTokens));
@@ -45,7 +48,7 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
     if (open) setMessage(null);
   }, [open]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const saveKey = async () => {
     const key = keyInput.trim();
@@ -118,8 +121,12 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
       : status.error || 'Not connected.';
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="settings-panel" role="dialog" aria-modal="true" aria-label="Settings">
+    <div
+      className="overlay m-overlay"
+      data-state={closing ? 'closing' : 'open'}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <aside className="settings-panel m-panel" role="dialog" aria-modal="true" aria-label="Settings">
         <div className="panel-head">
           <h2>Settings</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close settings">
@@ -128,152 +135,176 @@ export default function SettingsPanel({ open, onClose, settings, onUpdate, statu
         </div>
 
         <div className="panel-body">
-          <h3 className="section-title">Connection</h3>
+          <div
+            className="panel-card tilt-card"
+            style={{ '--i': 0 } as CSSProperties}
+            onPointerMove={tiltMove}
+            onPointerLeave={tiltLeave}
+          >
+            <h3 className="panel-card-title">Connection</h3>
 
-          <div className="field">
-            <div className="field-label">Status</div>
-            <div className={`key-status ${keyStatusClass}`}>
-              <span className={`status-dot ${status.loading ? 'checking' : status.connected ? 'ok' : 'bad'}`} />
-              <span>{keyStatusText}</span>
+            <div className="field">
+              <div className="field-label">Status</div>
+              <div className={`key-status ${keyStatusClass}`}>
+                <span className={`status-dot ${status.loading ? 'checking' : status.connected ? 'ok' : 'bad'}`} />
+                <span>{keyStatusText}</span>
+              </div>
             </div>
-          </div>
 
-          <div className="field">
-            <div className="field-label">Gemini API key</div>
-            <div className="key-row">
-              <input
-                type="password"
-                className="text-input"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveKey();
-                }}
-                placeholder="Paste a key from Google AI Studio"
-                autoComplete="off"
-                spellCheck={false}
-                aria-label="Gemini API key"
-              />
-              <button type="button" className="btn btn-primary" onClick={saveKey} disabled={saving || !keyInput.trim()}>
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
-            <p className="field-help">
-              The key is checked with Gemini, then kept on this PC in <code>data/secrets.json</code>. It stays on the
-              server and is never sent to the browser. A saved key replaces the <code>API_KEY</code> from{' '}
-              <code>.env</code>.{' '}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer noopener">
-                Get a key
-              </a>
-            </p>
-            {status.source === 'local' && (
-              <div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={removeKey} disabled={saving}>
-                  Remove saved key
+            <div className="field">
+              <div className="field-label">Gemini API key</div>
+              <div className="key-row">
+                <input
+                  type="password"
+                  className="text-input"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveKey();
+                  }}
+                  placeholder="Paste a key from Google AI Studio"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label="Gemini API key"
+                />
+                <button type="button" className="btn btn-primary" onClick={saveKey} disabled={saving || !keyInput.trim()}>
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
               </div>
-            )}
-            {message && <div className={`settings-msg ${message.kind}`}>{message.text}</div>}
-          </div>
-
-          <h3 className="section-title">Generation</h3>
-
-          <div className="field">
-            <div className="field-row">
-              <label className="field-label" htmlFor="temperature">
-                Temperature
-              </label>
-              <span className="field-value">{settings.temperature.toFixed(2)}</span>
+              <p className="field-help">
+                The key is checked with Gemini, then kept on this PC in <code>data/secrets.json</code>. It stays on the
+                server and is never sent to the browser. A saved key replaces the <code>API_KEY</code> from{' '}
+                <code>.env</code>.{' '}
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer noopener">
+                  Get a key
+                </a>
+              </p>
+              {status.source === 'local' && (
+                <div>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={removeKey} disabled={saving}>
+                    Remove saved key
+                  </button>
+                </div>
+              )}
+              {message && <div className={`settings-msg ${message.kind}`}>{message.text}</div>}
             </div>
-            <input
-              id="temperature"
-              type="range"
-              min={0}
-              max={2}
-              step={0.05}
-              value={settings.temperature}
-              onChange={(e) => onUpdate({ temperature: Number(e.target.value) })}
-            />
-            <p className="field-help">Lower is more focused and predictable. Higher is more varied and creative.</p>
           </div>
 
-          <div className="field">
-            <div className="field-row">
-              <label className="field-label" htmlFor="max-tokens">
-                Max output tokens
-              </label>
+          <div
+            className="panel-card tilt-card"
+            style={{ '--i': 1 } as CSSProperties}
+            onPointerMove={tiltMove}
+            onPointerLeave={tiltLeave}
+          >
+            <h3 className="panel-card-title">Generation</h3>
+
+            <div className="field">
+              <div className="field-row">
+                <label className="field-label" htmlFor="temperature">
+                  Temperature
+                </label>
+                <span className="field-value">{settings.temperature.toFixed(2)}</span>
+              </div>
               <input
-                id="max-tokens"
-                type="number"
-                className="text-input token-input"
-                min={256}
-                max={65536}
-                step={256}
-                value={maxTokensText}
-                onChange={(e) => setMaxTokensText(e.target.value)}
-                onBlur={(e) => commitMaxTokens(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitMaxTokens((e.target as HTMLInputElement).value);
-                }}
+                id="temperature"
+                type="range"
+                min={0}
+                max={2}
+                step={0.05}
+                value={settings.temperature}
+                onChange={(e) => onUpdate({ temperature: Number(e.target.value) })}
               />
+              <p className="field-help">Lower is more focused and predictable. Higher is more varied and creative.</p>
             </div>
-            <p className="field-help">The longest reply the model may write. 256 to 65,536 tokens.</p>
-          </div>
 
-          <div className="field">
-            <label className="field-label" htmlFor="system-prompt">
-              System prompt
-            </label>
-            <textarea
-              id="system-prompt"
-              className="panel-textarea"
-              value={settings.systemPrompt}
-              onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
-              placeholder="Optional. Tell the model how to behave, for example: answer in short, simple English."
-              spellCheck={false}
-            />
-            <p className="field-help">Added to the built-in instructions for Chat.</p>
-          </div>
-
-          <h3 className="section-title">Appearance</h3>
-
-          <div className="field">
-            <div className="field-label">Theme</div>
-            <div className="segmented" role="group" aria-label="Theme">
-              <button
-                type="button"
-                className={settings.theme === 'dark' ? 'active' : ''}
-                onClick={() => onUpdate({ theme: 'dark' })}
-              >
-                <MoonIcon size={14} /> Dark
-              </button>
-              <button
-                type="button"
-                className={settings.theme === 'light' ? 'active' : ''}
-                onClick={() => onUpdate({ theme: 'light' })}
-              >
-                <SunIcon size={14} /> Light
-              </button>
+            <div className="field">
+              <div className="field-row">
+                <label className="field-label" htmlFor="max-tokens">
+                  Max output tokens
+                </label>
+                <input
+                  id="max-tokens"
+                  type="number"
+                  className="text-input token-input"
+                  min={256}
+                  max={65536}
+                  step={256}
+                  value={maxTokensText}
+                  onChange={(e) => setMaxTokensText(e.target.value)}
+                  onBlur={(e) => commitMaxTokens(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitMaxTokens((e.target as HTMLInputElement).value);
+                  }}
+                />
+              </div>
+              <p className="field-help">The longest reply the model may write. 256 to 65,536 tokens.</p>
             </div>
-          </div>
 
-          <div className="field">
-            <div className="field-row">
-              <label className="field-label" htmlFor="font-size">
-                Font size
+            <div className="field">
+              <label className="field-label" htmlFor="system-prompt">
+                System prompt
               </label>
-              <span className="field-value">{settings.fontSize}px</span>
+              <textarea
+                id="system-prompt"
+                className="panel-textarea"
+                value={settings.systemPrompt}
+                onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
+                placeholder="Optional. Tell the model how to behave, for example: answer in short, simple English."
+                spellCheck={false}
+              />
+              <p className="field-help">Added to the built-in instructions for Chat.</p>
             </div>
-            <input
-              id="font-size"
-              type="range"
-              min={13}
-              max={19}
-              step={1}
-              value={settings.fontSize}
-              onChange={(e) => onUpdate({ fontSize: Number(e.target.value) })}
-            />
-            <p className="field-help">Changes the size of text in messages and controls across the app.</p>
+          </div>
+
+          <div
+            className="panel-card tilt-card"
+            style={{ '--i': 2 } as CSSProperties}
+            onPointerMove={tiltMove}
+            onPointerLeave={tiltLeave}
+          >
+            <h3 className="panel-card-title">Appearance</h3>
+
+            <div className="field">
+              <div className="field-label">Theme</div>
+              <div className="segmented" role="group" aria-label="Theme" data-value={settings.theme}>
+                <span className="seg-pill" aria-hidden />
+                <button
+                  type="button"
+                  className={settings.theme === 'dark' ? 'active' : ''}
+                  aria-pressed={settings.theme === 'dark'}
+                  onClick={() => onUpdate({ theme: 'dark' })}
+                >
+                  <MoonIcon size={14} /> Dark
+                </button>
+                <button
+                  type="button"
+                  className={settings.theme === 'light' ? 'active' : ''}
+                  aria-pressed={settings.theme === 'light'}
+                  onClick={() => onUpdate({ theme: 'light' })}
+                >
+                  <SunIcon size={14} /> Light
+                </button>
+              </div>
+            </div>
+
+            <div className="field">
+              <div className="field-row">
+                <label className="field-label" htmlFor="font-size">
+                  Font size
+                </label>
+                <span className="field-value">{settings.fontSize}px</span>
+              </div>
+              <input
+                id="font-size"
+                type="range"
+                min={13}
+                max={19}
+                step={1}
+                value={settings.fontSize}
+                onChange={(e) => onUpdate({ fontSize: Number(e.target.value) })}
+              />
+              <p className="field-help">Changes the size of text in messages and controls across the app.</p>
+            </div>
           </div>
         </div>
       </aside>

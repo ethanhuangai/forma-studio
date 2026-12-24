@@ -236,10 +236,15 @@ export default function ChatView({
   return (
     <>
       {messages.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-kicker">Chat</div>
-          <h1 className="empty-title">What would you like to think through?</h1>
-          <p className="empty-note">
+        <div className="empty-state" key={`empty-${conversation?.id ?? 'new'}`}>
+          <div className="empty-mark m-mark" aria-hidden>
+            <FormaGlyph size={30} />
+          </div>
+          <div className="empty-kicker m-rise">Chat</div>
+          <h1 className="empty-title m-rise">
+            What would you like to <em>think through</em>?
+          </h1>
+          <p className="empty-note m-rise">
             {status.loading
               ? 'Checking your connection to Gemini…'
               : status.connected
@@ -247,15 +252,15 @@ export default function ChatView({
                 : 'Connect a Gemini API key in Settings to start chatting.'}
           </p>
           {!status.loading && !status.connected && (
-            <div className="empty-action">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenSettings}>
+            <div className="empty-action m-rise">
+              <button type="button" className="btn btn-primary btn-sm" onClick={onOpenSettings}>
                 Open Settings
               </button>
             </div>
           )}
         </div>
       ) : (
-        <div className="scroll-area" ref={scrollRef} onScroll={onScroll}>
+        <div className="scroll-area m-view" key={conversation?.id ?? 'new'} ref={scrollRef} onScroll={onScroll}>
           <div className="thread">
             {messages.map((m) =>
               m.role === 'user' ? (
@@ -274,7 +279,10 @@ export default function ChatView({
                   </div>
                 </div>
               ) : (
-                <div key={m.id} className="msg assistant">
+                <div
+                  key={m.id}
+                  className={`msg assistant${streaming && m.id === lastMessage?.id ? ' streaming' : ''}`}
+                >
                   <div className="assistant-avatar" aria-hidden>
                     <FormaGlyph size={16} />
                   </div>

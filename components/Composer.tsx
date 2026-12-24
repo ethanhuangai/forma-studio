@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Skill } from '@/lib/skills-shared';
 import { parseSlashInput } from '@/lib/skills-shared';
 import ModelPicker, { type PickerProps } from '@/components/ModelPicker';
@@ -163,7 +163,7 @@ export default function Composer({
     <div className="composer-wrap">
       <div className="composer-shell">
         {menuOpen && (
-          <div className="slash-menu" role="listbox" aria-label="Skills">
+          <div className="slash-menu m-menu" role="listbox" aria-label="Skills">
             <div className="slash-menu-head">Skills</div>
             {matches.length === 0 ? (
               <div className="slash-empty">
@@ -188,7 +188,8 @@ export default function Composer({
                     type="button"
                     role="option"
                     aria-selected={i === highlight}
-                    className={`slash-item${i === highlight ? ' highlighted' : ''}`}
+                    style={{ '--i': Math.min(8, i) } as CSSProperties}
+                    className={`slash-item m-row m-delay${i === highlight ? ' highlighted' : ''}`}
                     onMouseEnter={() => setHighlight(i)}
                     onMouseDown={(e) => {
                       e.preventDefault();
