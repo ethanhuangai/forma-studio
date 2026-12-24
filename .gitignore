@@ -18,6 +18,6 @@ next-env.d.ts
 npm-debug.log*
 *.log
 
-# Local working files
-screenshots/
-logos/
+# Local working files (only at the repo root; docs/screenshots is tracked)
+/screenshots/
+/logos/
