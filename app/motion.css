@@ -472,6 +472,7 @@ html.theme-switching *::after {
 
   .btn:active,
   .icon-btn:active,
+  .msg-icon-btn:active,
   .send-btn:active,
   .topnav-btn:active,
   .model-btn:active {

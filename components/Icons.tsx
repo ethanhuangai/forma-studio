@@ -227,6 +227,13 @@ export const ArrowLeftIcon = (p: P) => (
   </svg>
 );
 
+export const RetryIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+    <path d="M3.5 4.5v5h5" />
+  </svg>
+);
+
 export const MoonIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />

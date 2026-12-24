@@ -64,6 +64,8 @@ export interface ConversationSummary {
   model: string;
   updatedAt: number;
   preview: string;
+  /** Plain text of every message, used by the Recents search. */
+  searchText?: string;
 }
 
 export interface AppSettings {

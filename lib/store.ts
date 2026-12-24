@@ -39,6 +39,12 @@ export function listConversations(): ConversationSummary[] {
     .map((c) => {
       const last = c.messages[c.messages.length - 1];
       const preview = last && 'content' in last ? String(last.content || '').slice(0, 120) : '';
+      // All message text, so Recents can search inside chats without loading each one.
+      const searchText = c.messages
+        .map((m) => ('content' in m ? String(m.content || '') : ''))
+        .filter((t) => t.trim().length > 0)
+        .join('\n')
+        .slice(0, 200000);
       return {
         id: c.id,
         title: c.title || 'Untitled',
@@ -46,6 +52,7 @@ export function listConversations(): ConversationSummary[] {
         model: c.model,
         updatedAt: c.updatedAt,
         preview,
+        searchText,
       };
     })
     .sort((a, b) => b.updatedAt - a.updatedAt);
